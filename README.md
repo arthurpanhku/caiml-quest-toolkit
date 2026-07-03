@@ -81,11 +81,19 @@ python3 -i questkit.py
 
 - 特殊函数（正态/t/χ²/F/incomplete gamma & beta）用标准数值算法实现，精度约 `1e-10`，远超考试容差。
 - 反查分位数（`t_inv` / `chi2_inv` / `f_inv` / `norminv`）用二分法，与标准统计表一致。
-- 测试：`node tests/test_core.mjs`（JS，125 项）与 `python3 tests/test_questkit.py`（Python，51 项），全部对拍已知精确值。
+- 单元测试：`node tests/test_core.mjs`（JS，125 项）与 `python3 tests/test_questkit.py`（Python，51 项），对拍已知精确值。
 
 ```bash
 node tests/test_core.mjs
 python3 tests/test_questkit.py
+```
+
+**独立验证（可选，需 scipy/numpy）**：为避免"自己验证自己"，[tests/verification/](tests/verification/) 用 `scipy.stats` + `numpy.linalg` 作独立参照，对 ~70 个场景交叉验证 Python 版与网页/JS 引擎，两者均 `70/70` 通过。
+
+```bash
+pip install numpy scipy
+python3 tests/verification/verify_scipy.py        # Python 引擎 vs scipy
+node   tests/verification/verify_js_vs_truth.mjs   # 网页/JS 引擎 vs 同一 scipy 真值
 ```
 
 ---

@@ -19,8 +19,8 @@
       `<td>${typeof v === 'number' ? f(v, d) : esc(v)}</td>`).join('') + '</tr>').join('');
     return `<table>${rows}</table>`;
   }
-  function kv(pairs) { // [[label, value], ...]
-    return pairs.map(([k, v]) => `${k} = ${hl(typeof v === 'number' ? f(v) : v)}`).join('\n');
+  function kv(pairs) { // [[label, value], ...] — escape label & string values so raw <,> in text (e.g. "P(X<k)") can't break the HTML
+    return pairs.map(([k, v]) => `${esc(k)} = ${hl(typeof v === 'number' ? f(v) : esc(String(v)))}`).join('\n');
   }
 
   // ---------- tool renderer ----------
