@@ -1,0 +1,21 @@
+# dependencies / build
+node_modules/
+dist/
+*.log
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# local scratch
+scratch/
+tmp/

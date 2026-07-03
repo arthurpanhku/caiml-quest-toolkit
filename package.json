@@ -1,0 +1,23 @@
+{
+  "name": "caiml-quest-toolkit",
+  "version": "1.0.0",
+  "description": "Deterministic (non-AI) calculation toolkit for the UT Austin CAIML Quest Assessment: linear algebra, calculus, probability & statistics, and programming helpers, with an offline web UI and a pure-stdlib Python REPL.",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node tests/test_core.mjs",
+    "test:py": "python3 tests/test_questkit.py",
+    "serve": "node tools/serve.mjs 8777"
+  },
+  "keywords": [
+    "ut-austin",
+    "caiml",
+    "quest-assessment",
+    "calculator",
+    "statistics",
+    "linear-algebra",
+    "calculus",
+    "exam-tools"
+  ],
+  "license": "MIT",
+  "private": true
+}
