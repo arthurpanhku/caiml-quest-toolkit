@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CAIML Quest Toolkit — 考试计算工具集</title>
+<title>CAIML Quest Toolkit</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -14,37 +14,45 @@
       <div class="logo">Σ</div>
       <div class="brand-text">
         <h1>CAIML Quest Toolkit</h1>
-        <span class="sub">UT Austin · AI: Foundations &amp; Applications in AI/ML — Quest Assessment</span>
+        <span class="sub" data-i18n="sub">UT Austin · AI: Foundations &amp; Applications in AI/ML — Quest Assessment</span>
       </div>
     </div>
-    <div class="badges">
-      <span class="badge ok">● 离线运行</span>
-      <span class="badge ok">● 纯确定性计算</span>
-      <span class="badge no">✕ 无 AI</span>
+    <div class="header-right">
+      <div class="badges">
+        <span class="badge ok" data-i18n="badge.offline">● 离线运行</span>
+        <span class="badge ok" data-i18n="badge.det">● 纯确定性计算</span>
+        <span class="badge no" data-i18n="badge.noai">✕ 无 AI</span>
+      </div>
+      <div class="lang-toggle" id="lang-toggle">
+        <button data-lang="zh" class="active">中</button>
+        <button data-lang="en">EN</button>
+      </div>
     </div>
   </div>
 
   <div class="calcbar">
     <span class="calc-icon">ƒ(x)</span>
-    <input id="calc-input" type="text" placeholder="全局计算器：3^2*sqrt(2) · combinations(10,3) · det([[4,1],[2,3]]) · normcdf(1.96) · ans*2 …  ⏎ 求值" autocomplete="off" spellcheck="false">
+    <input id="calc-input" type="text" data-i18n-ph="calc.ph"
+      placeholder="全局计算器：3^2*sqrt(2) · combinations(10,3) · det([[4,1],[2,3]]) · normcdf(1.96) · ans*2 …  ⏎ 求值"
+      autocomplete="off" spellcheck="false">
     <span id="calc-result" class="calc-result">= </span>
-    <select id="precision" title="结果显示小数位数">
-      <option value="4">4 位</option>
-      <option value="6" selected>6 位</option>
-      <option value="8">8 位</option>
-      <option value="12">12 位</option>
+    <select id="precision" title="decimals">
+      <option value="4" data-i18n="prec.4">4 位小数</option>
+      <option value="6" selected data-i18n="prec.6">6 位小数</option>
+      <option value="8" data-i18n="prec.8">8 位小数</option>
+      <option value="12" data-i18n="prec.12">12 位小数</option>
     </select>
   </div>
   <div id="calc-history" class="calc-history"></div>
 </header>
 
 <nav id="tabs">
-  <button data-tab="linalg" class="active"><span class="ti">📐</span>线性代数</button>
-  <button data-tab="calculus"><span class="ti">∂</span>微积分</button>
-  <button data-tab="prob"><span class="ti">🎲</span>概率分布</button>
-  <button data-tab="stats"><span class="ti">📊</span>统计推断</button>
-  <button data-tab="prog"><span class="ti">💻</span>编程</button>
-  <button data-tab="exam"><span class="ti">📖</span>考试信息</button>
+  <button data-tab="linalg" class="active"><span class="ti">📐</span><span data-i18n="tab.linalg">线性代数</span></button>
+  <button data-tab="calculus"><span class="ti">∂</span><span data-i18n="tab.calculus">微积分</span></button>
+  <button data-tab="prob"><span class="ti">🎲</span><span data-i18n="tab.prob">概率分布</span></button>
+  <button data-tab="stats"><span class="ti">📊</span><span data-i18n="tab.stats">统计推断</span></button>
+  <button data-tab="prog"><span class="ti">💻</span><span data-i18n="tab.prog">编程</span></button>
+  <button data-tab="exam"><span class="ti">📖</span><span data-i18n="tab.exam">考试信息</span></button>
 </nav>
 
 <main>
@@ -53,91 +61,11 @@
   <section id="tab-prob" class="tab"></section>
   <section id="tab-stats" class="tab"></section>
   <section id="tab-prog" class="tab"></section>
-
-  <section id="tab-exam" class="tab static-content">
-    <div class="card wide">
-      <h2>Quest Assessment 是什么</h2>
-      <p><b>CAIML Quest Assessment</b> 是 UT Austin CDSO（Computer &amp; Data Science Online）
-      "<b>Artificial Intelligence: Foundations and Applications in AI/ML</b>" 可堆叠证书项目（即 CAIML，
-      Graduate Certificate in AI &amp; Machine Learning）申请流程中的一项在线测试，在
-      <a href="https://quest.cns.utexas.edu" target="_blank">quest.cns.utexas.edu</a> 平台进行，
-      用于评估申请者完成该项目的学术准备度。分数不是唯一录取依据（holistic review）。</p>
-
-      <h3>官方规则（摘自 CAIML Application Guide, 2025-05 版）</h3>
-      <ul>
-        <li>考察内容：本科级 <b>线性代数 (linear algebra)</b>、<b>多元微积分 (multivariable calculus)</b>、
-            <b>编程 (programming)</b>、<b>统计学入门 (introductory statistics)</b>。</li>
-        <li><b>60 分钟单次</b>完成（single 60-minute session）。</li>
-        <li><b>开卷开笔记</b>：可用任何书（纸质/电子）与讲义笔记。</li>
-        <li>✅ 允许："paper, a pencil, and a calculator (<b>including R or any other statistics
-            program on a computer</b>)" —— 本工具集即属此类。</li>
-        <li>❌ 禁止：他人协助、<b>生成式 AI 工具（如 ChatGPT）</b>。</li>
-        <li>CAIML 的 Quest 测试与 MSDS 的 Quest 测试是两套不同的题，互不通用。</li>
-        <li>没有最低分数线，但也不存在"过线即录取"。</li>
-      </ul>
-      <p class="note">⚠️ 请以你申请周期的最新版
-      <a href="https://cdso.utexas.edu/apply" target="_blank">官方 Application Guide</a>
-      为准 —— 规则可能更新。本工具只做确定性数值计算，不含任何 AI 成分，符合上述规则；
-      考试中的作答必须是你自己的工作。</p>
-    </div>
-
-    <div class="card wide">
-      <h2>流程与形式（综合官方指南与往届考生报告）</h2>
-      <h3>报名流程</h3>
-      <ol>
-        <li>提交 UT Austin 研究生院申请，获得 UT EID。</li>
-        <li>用 EID 在 TXShop 支付 Quest Assessment 费用（往届约 $8，与申请费分开）。</li>
-        <li>支付确认后自动注册，去 <a href="https://quest.cns.utexas.edu/student/courses" target="_blank">quest.cns.utexas.edu/student/courses</a> 找到你的 assessment（可能需等几分钟加载）。</li>
-        <li>完成后截图完成页面，上传到 MyStatus 申请材料里。</li>
-      </ol>
-      <h3>往届考生反馈的形式（MSDS/CAIML 同平台，仅供参考）</h3>
-      <ul>
-        <li>正式题约 <b>5 道</b>，限时 60 分钟（平均每题 12 分钟，时间充裕）。</li>
-        <li>附带 <b>2 道练习题（warm-up）</b>，可提前另行完成——练习题普遍<b>比正式题更难</b>，别被吓到。</li>
-        <li>答案形式：绝大多数是<b>输入一个数字</b>（数字容差判分，±tolerance），少量选择题；无需上传过程。</li>
-        <li>难度定位：检验先修课基本功，"conceptual questions to see if you can work through simple problems"。</li>
-        <li>无编程语言指定，编程题偏概念（读代码/伪代码、推结果）。</li>
-        <li>往届报告未见人工监考（不排除变化，以考试页面说明为准）。</li>
-      </ul>
-      <h3>答题策略</h3>
-      <ul>
-        <li><b>先读清题目</b>：往届反馈"reading the questions thoroughly is key"，个别题有 typo。</li>
-        <li>数字答案<b>多留几位小数</b>（除非题目指定位数），避免容差边缘丢分。</li>
-        <li>每题算完用本工具<b>换一种方法复核</b>（如：手算公式 vs 计算器；符号导数 vs 数值导数）。</li>
-        <li>练习题先做，熟悉 Quest 的作答界面与数字输入格式。</li>
-        <li>留 10 分钟检查：单位、正负号、四舍五入、题目问的是 σ 还是 σ²。</li>
-      </ul>
-    </div>
-
-    <div class="card wide">
-      <h2>考点 → 工具对照</h2>
-      <table>
-        <tr><th>官方考点</th><th>典型题型</th><th>用哪个标签页</th></tr>
-        <tr><td>线性代数</td><td>行列式/逆矩阵/秩/解方程组/特征值/点积/投影/夹角</td><td>📐 线性代数</td></tr>
-        <tr><td>多元微积分</td><td>偏导/梯度/临界点判别/方向导数/切平面/定积分/二重积分</td><td>∂ 微积分</td></tr>
-        <tr><td>统计学入门</td><td>描述统计/概率/分布计算/置信区间/假设检验/回归相关</td><td>🎲 概率分布 + 📊 统计推断</td></tr>
-        <tr><td>编程</td><td>代码/伪代码追踪、循环次数、递归、进制、位运算</td><td>💻 编程</td></tr>
-      </table>
-      <h3>备考资源</h3>
-      <ul>
-        <li>Coursera: <i>Mathematics for Machine Learning and Data Science</i>（往届考生用它复习）</li>
-        <li>Khan Academy: Linear Algebra / Multivariable Calculus / AP Statistics</li>
-        <li>3Blue1Brown: <i>Essence of Linear Algebra</i>、<i>Essence of Calculus</i>（快速找回直觉）</li>
-        <li>本仓库 <code>python/questkit.py</code>：考场备用的 Python REPL 工具（<code>python3 -i questkit.py</code>）</li>
-      </ul>
-      <h3>信息来源</h3>
-      <ul class="small">
-        <li><a href="https://cdso.utexas.edu/caiml" target="_blank">CDSO — Graduate Certificate in AI/ML</a></li>
-        <li><a href="https://cdso.utexas.edu/apply" target="_blank">CDSO — Apply（含 CAIML Application Guide PDF）</a></li>
-        <li><a href="https://catalog.utexas.edu/graduate/areas-of-study/natural-sciences/artificial-intelligence/stackable-certificate/" target="_blank">UT Graduate Catalog — AI Stackable Certificate</a></li>
-        <li>r/MSDSO、r/MSCSO 往届考生讨论（2022–2024）</li>
-      </ul>
-    </div>
-  </section>
+  <section id="tab-exam" class="tab static-content"></section>
 </main>
 
 <footer>
-  <span>本工具全部在本地运行、无网络请求、无 AI 成分 — 属于官方允许的 "statistics program on a computer"。祝考试顺利 🎓</span>
+  <span data-i18n="footer">本工具全部在本地运行、无网络请求、无 AI 成分 — 属于官方允许的 "statistics program on a computer"。祝考试顺利 🎓</span>
 </footer>
 
 <script src="vendor/math.min.js"></script>
@@ -147,6 +75,7 @@
 <script src="js/core/calculus.js"></script>
 <script src="js/core/sym.js"></script>
 <script src="js/core/prog.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -60,6 +60,9 @@ node tools/serve.mjs 8777      # 然后访问 http://localhost:8777
 
 顶部有一个**全局计算器**（mathjs 语法，支持 `ans`、`normcdf`、`tinv` 等）随时可用。
 
+界面支持 **中文 / English 双语**，右上角 `中 | EN` 一键切换（选择记忆在本地，切换时保留已填数据并按新语言重算）。
+The UI is **bilingual (Chinese / English)** — toggle with `中 | EN` at the top-right; your choice is remembered locally and inputs are preserved across the switch.
+
 ### 2) Python REPL（考场备用）
 ```bash
 cd python
