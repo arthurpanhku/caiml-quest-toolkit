@@ -19,3 +19,6 @@ Thumbs.db
 # local scratch
 scratch/
 tmp/
+
+# local preview config
+.claude/
