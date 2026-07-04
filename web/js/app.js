@@ -1,12 +1,12 @@
 /* app.js — declarative tool panels + global calculator + tab routing + i18n.
- * Pure client-side. Depends on QUtil/QStats/QLinalg/QCalc/QSym/QProg/QI18N + mathjs. */
+ * Pure client-side. Depends on QUtil/QStats/QLinalg/QCalc/QSym/QProg/QML/QI18N + mathjs. */
 (function () {
   'use strict';
   const U = window.QUtil, S = window.QStats, L2 = window.QLinalg,
-        C = window.QCalc, Y = window.QSym, P = window.QProg, M = window.math;
+        C = window.QCalc, Y = window.QSym, P = window.QProg, ML = window.QML, M = window.math;
 
   let PREC = 6;
-  let LANG = 'zh';
+  let LANG = 'en';
   const f = (x, d) => U.fmt(x, d == null ? PREC : d);
   // bilingual string helper — resolved lazily so it tracks the current LANG
   const L = (zh, en) => (LANG === 'en' ? en : zh);
@@ -669,6 +669,171 @@
       }
     ]);
 
+    // ---------------- STANFORD ML MATH ----------------
+    mount('ml', [
+      {
+        id: 'ml-cost', title: L('线性 / 逻辑回归代价与梯度', 'Linear / logistic regression cost & gradient'),
+        desc: L('Andrew Ng 风格 J(θ)、∇J(θ)，支持 L2 正则化（跳过 θ₀）', 'Andrew Ng-style J(theta), grad J(theta), with L2 regularization skipping theta_0'),
+        fields: [
+          { id: 'mc-kind', type: 'select', label: L('模型', 'Model'), def: 'logistic',
+            options: [['linear', L('线性回归', 'Linear regression')], ['logistic', L('逻辑回归', 'Logistic regression')]] },
+          { id: 'mc-X', type: 'area', label: L('设计矩阵 X（包含截距列）', 'Design matrix X (include intercept column)'), def: '1 0\n1 1\n1 2\n1 3' },
+          { id: 'mc-y', type: 'text', label: 'y', def: '0, 0, 1, 1' },
+          { id: 'mc-theta', type: 'text', label: 'theta', def: '-1, 1', same: true },
+          { id: 'mc-lam', type: 'text', label: 'lambda', def: '0', same: true }
+        ],
+        run: g => {
+          const X = U.parseMatrix(g('mc-X')), y = U.parseVector(g('mc-y')),
+            theta = U.parseVector(g('mc-theta')), lam = U.evalEntry(g('mc-lam'));
+          const r = g('mc-kind') === 'linear' ? ML.linearCostGrad(X, y, theta, lam) : ML.logisticCostGrad(X, y, theta, lam);
+          let s = kv([['J(theta)', r.cost], [L('样本数 m', 'm samples'), X.length], [L('参数数 n', 'n parameters'), theta.length]]);
+          s += `\n${L('梯度', 'Gradient')} = [${r.grad.map(x => f(x, 8)).join(', ')}]`;
+          s += `\n${g('mc-kind') === 'logistic' ? 'h = sigmoid(Xtheta)' : 'h = Xtheta'}:\n[${r.h.map(x => f(x, 8)).join(', ')}]`;
+          return s;
+        },
+        cheat: L('线性: J=1/(2m)Σ(h−y)²。逻辑: J=−1/mΣ[y log h+(1−y)log(1−h)]。正则项不惩罚 θ₀。',
+                 'Linear: J=1/(2m)Σ(h−y)². Logistic: J=−1/mΣ[y log h+(1−y)log(1−h)]. Regularization does not penalize theta_0.')
+      },
+      {
+        id: 'ml-normal', title: L('正规方程 / 特征归一化', 'Normal equation / feature normalization'),
+        desc: L('θ=(XᵀX+λL)⁻¹Xᵀy；也可检查均值与标准差', 'theta=(X^T X+lambda L)^-1 X^T y; also inspect mean and std'),
+        fields: [
+          { id: 'mn-X', type: 'area', label: L('X（正规方程需包含截距列）', 'X (include intercept column for normal equation)'), def: '1 1\n1 2\n1 3' },
+          { id: 'mn-y', type: 'text', label: 'y', def: '1, 2, 2', same: true },
+          { id: 'mn-lam', type: 'text', label: 'lambda', def: '0', same: true }
+        ],
+        run: g => {
+          const X = U.parseMatrix(g('mn-X')), y = U.parseVector(g('mn-y')), lam = U.evalEntry(g('mn-lam'));
+          const theta = ML.normalEquation(X, y, lam);
+          const raw = X[0].length > 1 ? X.map(r => r.slice(1)) : X;
+          const norm = ML.featureNormalize(raw);
+          return `${L('正规方程 θ', 'Normal-equation theta')} = [${theta.map(x => f(x, 8)).join(', ')}]\n`
+            + `${L('特征均值 μ（跳过截距列）', 'Feature mean mu (intercept skipped)')} = [${norm.mu.map(x => f(x, 8)).join(', ')}]\n`
+            + `${L('样本标准差 σ', 'Sample std sigma')} = [${norm.sigma.map(x => f(x, 8)).join(', ')}]\n`
+            + `${L('归一化 X', 'Normalized X')}:\n${matTable(norm.Xnorm, 6)}`;
+        },
+        cheat: L('特征缩放常用 x_norm=(x−μ)/σ。正规方程适合小到中等 n；大 n 通常用梯度下降。',
+                 'Feature scaling commonly uses x_norm=(x-mu)/sigma. Normal equation is good for small/medium n; large n usually uses gradient descent.')
+      },
+      {
+        id: 'ml-kernel', title: L('距离与核函数', 'Distances and kernels'),
+        desc: L('线性核、多项式核、Gaussian/RBF 核', 'linear, polynomial, and Gaussian/RBF kernels'),
+        fields: [
+          { id: 'mk-u', type: 'text', label: 'u', def: '1, 2, 3' },
+          { id: 'mk-v', type: 'text', label: 'v', def: '2, 0, 4', same: true },
+          { id: 'mk-type', type: 'select', label: L('核', 'Kernel'), def: 'rbf',
+            options: [['linear', L('线性 u·v', 'linear u·v')], ['poly', L('多项式 (γu·v+c)^d', 'polynomial (gamma u·v+c)^d')], ['rbf', L('Gaussian/RBF', 'Gaussian/RBF')]] },
+          { id: 'mk-sigma', type: 'text', label: 'sigma / gamma', def: '2', same: true },
+          { id: 'mk-degree', type: 'text', label: 'degree', def: '3', same: true },
+          { id: 'mk-coef', type: 'text', label: 'coef0', def: '1', same: true }
+        ],
+        run: g => {
+          const u = U.parseVector(g('mk-u')), v = U.parseVector(g('mk-v')), type = g('mk-type');
+          const opts = { sigma: U.evalEntry(g('mk-sigma')), gamma: U.evalEntry(g('mk-sigma')), degree: U.evalEntry(g('mk-degree')), coef0: U.evalEntry(g('mk-coef')) };
+          return kv([
+            [L('平方距离 ||u−v||²', 'squared distance ||u-v||^2'), ML.squaredDistance(u, v)],
+            [L('欧氏距离', 'Euclidean distance'), Math.sqrt(ML.squaredDistance(u, v))],
+            ['u·v', L2.dot(u, v)],
+            [L('核值', 'kernel value'), ML.kernel(u, v, type, opts)]
+          ]);
+        },
+        cheat: L('RBF: K(u,v)=exp(−||u−v||²/(2σ²))。σ 小更局部，σ 大更平滑。',
+                 'RBF: K(u,v)=exp(-||u-v||^2/(2 sigma^2)). Smaller sigma is more local; larger sigma is smoother.')
+      },
+      {
+        id: 'ml-pca', title: 'PCA',
+        desc: L('中心化、协方差、主成分、降维投影与重建', 'centering, covariance, principal components, projection and recovery'),
+        fields: [
+          { id: 'mpca-X', type: 'area', label: 'X', def: '2 0\n0 2\n3 1\n1 3' },
+          { id: 'mpca-k', type: 'text', label: 'k', def: '1', same: true }
+        ],
+        run: g => {
+          const r = ML.pca(U.parseMatrix(g('mpca-X')), Math.round(U.evalEntry(g('mpca-k'))));
+          return `${L('均值 μ', 'mean mu')} = [${r.mu.map(x => f(x, 8)).join(', ')}]\n`
+            + `${L('协方差矩阵 Σ', 'Covariance matrix Sigma')}:\n${matTable(r.covariance, 8)}\n`
+            + `${L('特征值', 'Eigenvalues')} = [${r.eigenvalues.map(x => f(x, 8)).join(', ')}]\n`
+            + `${L('解释方差比例', 'Explained variance ratio')} = [${r.explained.map(x => f(x, 8)).join(', ')}]\n`
+            + `${L('主成分（行向量）', 'Principal components (row vectors)')}:\n${matTable(r.components, 8)}\n`
+            + `Z:\n${matTable(r.Z, 8)}\n${L('重建 X_rec', 'Recovered X_rec')}:\n${matTable(r.recovered, 8)}`;
+        },
+        cheat: L('Stanford ML PCA: 先均值归一化，再 Σ=(1/m)XᵀX，对 Σ 做 SVD/特征分解，取前 k 个主成分。',
+                 'Stanford ML PCA: mean-normalize first, compute Sigma=(1/m)X^T X, run SVD/eigendecomposition, keep the top k components.')
+      },
+      {
+        id: 'ml-kmeans', title: 'K-means',
+        desc: L('一次 assignment + centroid update，并给出 distortion', 'one assignment + centroid update step, with distortion'),
+        fields: [
+          { id: 'mkm-X', type: 'area', label: 'X', def: '1 1\n1.5 2\n5 5\n6 5' },
+          { id: 'mkm-C', type: 'area', label: L('centroids', 'centroids'), def: '1 1\n5 5' }
+        ],
+        run: g => {
+          const r = ML.kMeansStep(U.parseMatrix(g('mkm-X')), U.parseMatrix(g('mkm-C')));
+          return `${L('分配（0-indexed）', 'Assignments (0-indexed)')} = [${r.assignments.join(', ')}]\n`
+            + `${L('每簇数量', 'Counts')} = [${r.counts.join(', ')}]\n`
+            + `${L('新 centroids', 'Updated centroids')}:\n${matTable(r.centroids, 8)}\n`
+            + `distortion J = ${hl(f(r.distortion, 8))}`;
+        },
+        cheat: L('Assignment: 选最近 centroid。Update: 每簇取均值。Distortion=1/m Σ||xᵢ−c(xᵢ)||²。',
+                 'Assignment: choose nearest centroid. Update: mean of each cluster. Distortion=1/m Σ||x_i-c(x_i)||^2.')
+      },
+      {
+        id: 'ml-anomaly', title: L('Gaussian 异常检测', 'Gaussian anomaly detection'),
+        desc: L('对角协方差 Gaussian：估计 μ/σ²，计算 p(x)', 'diagonal Gaussian: estimate mu/variance and compute p(x)'),
+        fields: [
+          { id: 'ma-X', type: 'area', label: L('训练 X', 'Training X'), def: '1 1\n1.2 0.9\n0.8 1.1\n5 5' },
+          { id: 'ma-x', type: 'text', label: L('待测 x', 'Point x'), def: '5, 5', same: true }
+        ],
+        run: g => {
+          const X = U.parseMatrix(g('ma-X')), x = U.parseVector(g('ma-x'));
+          const est = ML.estimateGaussian(X);
+          const scores = ML.anomalyScores(X, est.mu, est.variance);
+          return `${L('μ', 'mu')} = [${est.mu.map(v => f(v, 8)).join(', ')}]\n`
+            + `${L('σ²', 'variance')} = [${est.variance.map(v => f(v, 8)).join(', ')}]\n`
+            + `p(x_test) = ${hl(f(ML.gaussianDiagPdf(x, est.mu, est.variance), 12))}\n`
+            + `${L('训练集 p(x)', 'training p(x)')} = [${scores.map(v => f(v, 12)).join(', ')}]`;
+        },
+        cheat: L('独立特征假设下 p(x)=Πⱼ N(xⱼ; μⱼ, σⱼ²)。异常通常是 p(x)&lt;ε。',
+                 'With independent features, p(x)=product_j N(x_j; mu_j, sigma_j^2). An anomaly is usually p(x)<epsilon.')
+      },
+      {
+        id: 'ml-metrics', title: L('分类指标', 'Classification metrics'),
+        desc: L('阈值、混淆矩阵、precision/recall/F1', 'threshold, confusion matrix, precision/recall/F1'),
+        fields: [
+          { id: 'mm-y', type: 'text', label: L('真实 y', 'True y'), def: '1, 0, 1, 1, 0' },
+          { id: 'mm-s', type: 'text', label: L('分数/概率', 'Scores/probabilities'), def: '0.9, 0.4, 0.2, 0.8, 0.1', same: true },
+          { id: 'mm-t', type: 'text', label: L('阈值', 'Threshold'), def: '0.5', same: true }
+        ],
+        run: g => {
+          const r = ML.confusionBinary(U.parseVector(g('mm-y')), U.parseVector(g('mm-s')), U.evalEntry(g('mm-t')));
+          return kv([
+            ['TP', r.tp], ['FP', r.fp], ['TN', r.tn], ['FN', r.fn],
+            [L('准确率', 'accuracy'), r.accuracy], ['precision', r.precision],
+            ['recall', r.recall], ['specificity', r.specificity], ['F1', r.f1]
+          ]);
+        },
+        cheat: L('precision=TP/(TP+FP)，recall=TP/(TP+FN)，F1=2PR/(P+R)。异常检测和偏斜类别常看 F1。',
+                 'precision=TP/(TP+FP), recall=TP/(TP+FN), F1=2PR/(P+R). F1 is useful for anomaly detection and skewed classes.')
+      },
+      {
+        id: 'ml-entropy', title: L('熵 / Gini / 信息增益', 'Entropy / Gini / information gain'),
+        desc: L('决策树分裂计算', 'decision-tree split calculations'),
+        fields: [
+          { id: 'me-p', type: 'text', label: L('父节点标签', 'Parent labels'), def: '1,1,1,0,0,0' },
+          { id: 'me-l', type: 'text', label: L('左子节点', 'Left child'), def: '1,1,1,0', same: true },
+          { id: 'me-r', type: 'text', label: L('右子节点', 'Right child'), def: '0,0', same: true }
+        ],
+        run: g => {
+          const p = U.parseVector(g('me-p')), l = U.parseVector(g('me-l')), r = U.parseVector(g('me-r'));
+          return kv([
+            ['H(parent)', ML.entropy(p)], ['H(left)', ML.entropy(l)], ['H(right)', ML.entropy(r)],
+            ['Gini(parent)', ML.gini(p)], [L('信息增益', 'information gain'), ML.informationGain(p, l, r)]
+          ]);
+        },
+        cheat: L('H(S)=−Σpᵢlog₂pᵢ。IG=H(parent)−Σ(|child|/|parent|)H(child)。',
+                 'H(S)=-Σp_i log2 p_i. IG=H(parent)-Σ(|child|/|parent|)H(child).')
+      }
+    ]);
+
     // ---------------- PROGRAMMING ----------------
     mount('prog', [
       {
@@ -874,8 +1039,8 @@
     if (b && b.dataset.lang !== LANG) setLang(b.dataset.lang, true);
   });
 
-  // init: restore saved language, render all
-  let saved = 'zh';
-  try { saved = localStorage.getItem('caiml_lang') || 'zh'; } catch (e) {}
+  // init: restore saved language, defaulting to English
+  let saved = 'en';
+  try { saved = localStorage.getItem('caiml_lang') || 'en'; } catch (e) {}
   setLang(saved, false);
 })();

@@ -15,6 +15,7 @@ const QLinalg = require(W('js/core/linalg.js'));
 const QCalc = require(W('js/core/calculus.js'));
 const QSym = require(W('js/core/sym.js'));
 const QProg = require(W('js/core/prog.js'));
+const QML = require(W('js/core/ml.js'));
 
 let pass = 0, fail = 0;
 function ok(name, cond) {
@@ -268,6 +269,57 @@ ok('loop triangular', QProg.loopCount('triangular', 10).count === 45);
   const b = QProg.bitwise('12', '10');
   ok('bitwise and', b.and === 8n);
   ok('bitwise xor', b.xor === 6n);
+}
+
+// ---------- Stanford ML math ----------
+{
+  close('sigmoid 0', QML.sigmoid(0), 0.5, 1e-12);
+  close('sigmoid grad 0', QML.sigmoidGradient(0), 0.25, 1e-12);
+}
+{
+  const X = [[1, 1], [1, 2], [1, 3]];
+  const y = [1, 2, 2];
+  const r = QML.linearCostGrad(X, y, [0, 1], 0);
+  close('linear cost', r.cost, 1 / 6, 1e-12);
+  close('linear grad b', r.grad[0], 1 / 3, 1e-12);
+  close('normal eq theta0', QML.normalEquation(X, y, 0)[0], 2 / 3, 1e-10);
+  close('normal eq theta1', QML.normalEquation(X, y, 0)[1], 0.5, 1e-10);
+}
+{
+  const X = [[1, 0], [1, 1], [1, 2], [1, 3]];
+  const y = [0, 0, 1, 1];
+  const r = QML.logisticCostGrad(X, y, [-1, 1], 0);
+  ok('logistic cost finite', Number.isFinite(r.cost) && r.cost > 0);
+  ok('logistic grad len', r.grad.length === 2);
+}
+{
+  const norm = QML.featureNormalize([[1, 10], [2, 20], [3, 30]]);
+  close('feature mu', norm.mu[0], 2, 1e-12);
+  close('feature sigma sample', norm.sigma[0], 1, 1e-12);
+  close('rbf kernel', QML.kernel([1, 2], [1, 4], 'rbf', { sigma: 2 }), Math.exp(-4 / 8), 1e-12);
+}
+{
+  const p = QML.pca([[2, 0], [0, 2], [3, 1], [1, 3]], 1);
+  ok('pca one component', p.components.length === 1 && p.Z.length === 4);
+  close('pca explained sum', p.explained[0] + p.explained[1], 1, 1e-10);
+}
+{
+  const km = QML.kMeansStep([[1, 1], [1.5, 2], [5, 5], [6, 5]], [[1, 1], [5, 5]]);
+  ok('kmeans assignments', JSON.stringify(km.assignments) === '[0,0,1,1]');
+  close('kmeans centroid', km.centroids[0][0], 1.25, 1e-12);
+}
+{
+  const m = QML.confusionBinary([1, 0, 1, 1, 0], [0.9, 0.4, 0.2, 0.8, 0.1], 0.5);
+  ok('confusion tp', m.tp === 2 && m.fn === 1 && m.tn === 2 && m.fp === 0);
+  close('f1', m.f1, 0.8, 1e-12);
+  close('entropy balanced', QML.entropy([1, 1, 0, 0]), 1, 1e-12);
+  ok('info gain positive', QML.informationGain([1, 1, 0, 0], [1, 1], [0, 0]) > 0.99);
+}
+{
+  const est = QML.estimateGaussian([[1, 1], [1, 3], [3, 1], [3, 3]]);
+  close('gauss mu', est.mu[0], 2, 1e-12);
+  close('gauss var', est.variance[0], 1, 1e-12);
+  ok('gauss pdf finite', QML.gaussianDiagPdf([2, 2], est.mu, est.variance) > 0);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

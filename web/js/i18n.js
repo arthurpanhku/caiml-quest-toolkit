@@ -24,6 +24,7 @@
     'tab.calculus': { zh: '微积分', en: 'Calculus' },
     'tab.prob': { zh: '概率分布', en: 'Probability' },
     'tab.stats': { zh: '统计推断', en: 'Statistics' },
+    'tab.ml': { zh: 'Stanford ML 数学', en: 'Stanford ML Math' },
     'tab.prog': { zh: '编程', en: 'Programming' },
     'tab.exam': { zh: '考试信息', en: 'Exam Info' },
     'footer': {

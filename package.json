@@ -1,7 +1,7 @@
 {
   "name": "caiml-quest-toolkit",
   "version": "1.0.0",
-  "description": "Deterministic (non-AI) calculation toolkit for the UT Austin CAIML Quest Assessment: linear algebra, calculus, probability & statistics, and programming helpers, with an offline web UI and a pure-stdlib Python REPL.",
+  "description": "Deterministic (non-AI) calculation toolkit for the UT Austin CAIML Quest Assessment and Stanford ML math: linear algebra, calculus, probability/statistics, programming, and classical ML helpers, with an offline web UI and a pure-stdlib Python REPL.",
   "type": "commonjs",
   "scripts": {
     "test": "node tests/test_core.mjs",
@@ -14,6 +14,8 @@
     "quest-assessment",
     "calculator",
     "statistics",
+    "machine-learning",
+    "stanford-ml",
     "linear-algebra",
     "calculus",
     "exam-tools"
