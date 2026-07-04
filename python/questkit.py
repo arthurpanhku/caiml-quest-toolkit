@@ -651,6 +651,218 @@ def newton(f, x0, iters=100):
     return x
 
 
+# ============================================================
+# Stanford ML math helpers (deterministic, pure stdlib)
+# ============================================================
+
+def add_intercept(X):
+    """Prepend a column of 1s to a feature matrix."""
+    return [[1.0] + list(r) for r in X]
+
+
+def sigmoid(z):
+    if z >= 0:
+        ez = math.exp(-z)
+        return 1 / (1 + ez)
+    ez = math.exp(z)
+    return ez / (1 + ez)
+
+
+def sigmoid_grad(z):
+    g = sigmoid(z)
+    return g * (1 - g)
+
+
+def _matvec(X, theta):
+    return [dot(row, theta) for row in X]
+
+
+def linear_cost_grad(X, y, theta, lam=0.0):
+    """Linear-regression J(theta), grad with L2 regularization skipping theta[0]."""
+    m, n = len(X), len(theta)
+    h = _matvec(X, theta)
+    err = [hi - yi for hi, yi in zip(h, y)]
+    reg = lam / (2 * m) * sum(t * t for t in theta[1:])
+    cost = sum(e * e for e in err) / (2 * m) + reg
+    gradv = [sum(err[i] * X[i][j] for i in range(m)) / m + (lam * theta[j] / m if j else 0)
+             for j in range(n)]
+    return cost, gradv
+
+
+def logistic_cost_grad(X, y, theta, lam=0.0):
+    """Logistic-regression J(theta), grad with stable log-loss."""
+    m, n = len(X), len(theta)
+    z = _matvec(X, theta)
+    h = [sigmoid(zi) for zi in z]
+    terms = [max(zi, 0) - zi * yi + math.log1p(math.exp(-abs(zi)))
+             for zi, yi in zip(z, y)]
+    reg = lam / (2 * m) * sum(t * t for t in theta[1:])
+    cost = sum(terms) / m + reg
+    err = [hi - yi for hi, yi in zip(h, y)]
+    gradv = [sum(err[i] * X[i][j] for i in range(m)) / m + (lam * theta[j] / m if j else 0)
+             for j in range(n)]
+    return cost, gradv
+
+
+def gradient_descent(X, y, theta, alpha=0.01, iters=400, lam=0.0, logistic=False):
+    """Batch gradient descent for linear or logistic regression."""
+    t = list(theta)
+    hist = []
+    for i in range(iters):
+        cost, gradv = (logistic_cost_grad if logistic else linear_cost_grad)(X, y, t, lam)
+        t = [v - alpha * g for v, g in zip(t, gradv)]
+        if i == 0 or i == iters - 1 or (i + 1) % max(1, iters // 10) == 0:
+            hist.append((i + 1, cost))
+    return t, hist
+
+
+def normal_eqn(X, y, lam=0.0):
+    """Regularized normal equation: theta=(X^T X + lambda L)^-1 X^T y."""
+    Xt = transpose(X)
+    XtX = matmul(Xt, X)
+    for j in range(1, len(XtX)):
+        XtX[j][j] += lam
+    Xty = [dot(row, y) for row in Xt]
+    return solve(XtX, Xty)
+
+
+def feature_normalize(X):
+    """Column-wise mean normalization using sample std, matching common ML exercise convention."""
+    m, n = len(X), len(X[0])
+    mu = [sum(row[j] for row in X) / m for j in range(n)]
+    sigma = []
+    for j in range(n):
+        ss = sum((row[j] - mu[j]) ** 2 for row in X)
+        sigma.append(math.sqrt(ss / (m - 1)) if m > 1 and ss else 1.0)
+    Xn = [[(row[j] - mu[j]) / sigma[j] for j in range(n)] for row in X]
+    return Xn, mu, sigma
+
+
+def poly_features(xs, degree):
+    return [[x ** d for d in range(1, degree + 1)] for x in xs]
+
+
+def sqdist(u, v):
+    return sum((a - b) ** 2 for a, b in zip(u, v))
+
+
+def kernel(u, v, kind='rbf', sigma=1.0, degree=2, gamma=1.0, coef0=1.0):
+    if kind == 'linear':
+        return dot(u, v)
+    if kind in ('poly', 'polynomial'):
+        return (gamma * dot(u, v) + coef0) ** degree
+    return math.exp(-sqdist(u, v) / (2 * sigma * sigma))
+
+
+def covariance(X):
+    m, n = len(X), len(X[0])
+    mu = [sum(row[j] for row in X) / m for j in range(n)]
+    Xc = [[row[j] - mu[j] for j in range(n)] for row in X]
+    S = [[sum(Xc[i][a] * Xc[i][b] for i in range(m)) / m for b in range(n)]
+         for a in range(n)]
+    return S, Xc, mu
+
+
+def pca2(X, k=1):
+    """PCA for two-feature data. Returns dict with mu, covariance, eigenvalues, components, Z, recovered."""
+    S, Xc, mu = covariance(X)
+    vals = list(eig2(S))
+    comps = []
+    for val in vals:
+        lam = val.real if isinstance(val, complex) else val
+        if abs(S[0][1]) > 1e-12:
+            v = [lam - S[1][1], S[0][1]]
+        elif abs(S[1][0]) > 1e-12:
+            v = [S[1][0], lam - S[0][0]]
+        else:
+            v = [1, 0] if S[0][0] >= S[1][1] else [0, 1]
+        nv = norm(v) or 1
+        comps.append((lam, [x / nv for x in v]))
+    comps.sort(key=lambda x: x[0], reverse=True)
+    U = [v for _, v in comps[:k]]
+    Z = [[dot(row, u) for u in U] for row in Xc]
+    rec = [[mu[j] + sum(z[i] * U[i][j] for i in range(k)) for j in range(2)] for z in Z]
+    total = sum(max(0, val) for val, _ in comps) or 1
+    return dict(mu=mu, covariance=S, eigenvalues=[val for val, _ in comps],
+                explained=[max(0, val) / total for val, _ in comps],
+                components=U, Z=Z, recovered=rec)
+
+
+def confusion_binary(y_true, scores, threshold=0.5):
+    tp = fp = tn = fn = 0
+    for y, s in zip(y_true, scores):
+        pred = 1 if s >= threshold else 0
+        y = 1 if y else 0
+        if y and pred:
+            tp += 1
+        elif (not y) and pred:
+            fp += 1
+        elif (not y) and (not pred):
+            tn += 1
+        else:
+            fn += 1
+    precision = tp / max(1e-12, tp + fp)
+    recall = tp / max(1e-12, tp + fn)
+    return dict(tp=tp, fp=fp, tn=tn, fn=fn,
+                accuracy=(tp + tn) / max(1, len(y_true)),
+                precision=precision, recall=recall,
+                specificity=tn / max(1e-12, tn + fp),
+                f1=2 * precision * recall / max(1e-12, precision + recall))
+
+
+def kmeans_step(X, centroids):
+    assignments = []
+    for x in X:
+        assignments.append(min(range(len(centroids)), key=lambda i: sqdist(x, centroids[i])))
+    k, n = len(centroids), len(centroids[0])
+    sums = [[0.0] * n for _ in range(k)]
+    counts = [0] * k
+    for x, a in zip(X, assignments):
+        counts[a] += 1
+        for j in range(n):
+            sums[a][j] += x[j]
+    newc = [[sums[i][j] / counts[i] if counts[i] else centroids[i][j] for j in range(n)]
+            for i in range(k)]
+    distortion = sum(sqdist(x, centroids[a]) for x, a in zip(X, assignments)) / len(X)
+    return assignments, newc, distortion
+
+
+def estimate_gaussian(X):
+    m, n = len(X), len(X[0])
+    mu = [sum(row[j] for row in X) / m for j in range(n)]
+    var = [sum((row[j] - mu[j]) ** 2 for row in X) / m or 1e-12 for j in range(n)]
+    return mu, var
+
+
+def gaussian_diag_pdf(x, mu, var):
+    p = 1.0
+    for xi, muj, vj in zip(x, mu, var):
+        vj = max(vj, 1e-12)
+        p *= math.exp(-((xi - muj) ** 2) / (2 * vj)) / math.sqrt(2 * math.pi * vj)
+    return p
+
+
+def entropy(labels):
+    n = len(labels)
+    counts = {}
+    for y in labels:
+        counts[y] = counts.get(y, 0) + 1
+    return -sum((c / n) * math.log(c / n, 2) for c in counts.values())
+
+
+def gini(labels):
+    n = len(labels)
+    counts = {}
+    for y in labels:
+        counts[y] = counts.get(y, 0) + 1
+    return 1 - sum((c / n) ** 2 for c in counts.values())
+
+
+def info_gain(parent, left, right):
+    n = len(parent)
+    return entropy(parent) - len(left) / n * entropy(left) - len(right) / n * entropy(right)
+
+
 def _help():
     groups = {
         '分布': ['normal_pdf/cdf/inv/between', 'binom_pmf/cdf', 'pois_pmf/cdf',
@@ -665,6 +877,12 @@ def _help():
                      'dot/norm/angle/cross/proj'],
         '微积分': ['deriv(f,x)', 'integrate(f,a,b)', 'dbl_integrate',
                    'grad(f,p)', 'second_deriv_test', 'newton'],
+        'Stanford ML': ['add_intercept', 'sigmoid/sigmoid_grad',
+                        'linear_cost_grad/logistic_cost_grad', 'gradient_descent',
+                        'normal_eqn', 'feature_normalize', 'poly_features',
+                        'kernel/sqdist', 'pca2', 'confusion_binary',
+                        'kmeans_step', 'estimate_gaussian/gaussian_diag_pdf',
+                        'entropy/gini/info_gain'],
         '组合数学': ['comb(n,r)', 'perm(n,r)', 'factorial(n)'],
     }
     print('questkit 函数一览:')

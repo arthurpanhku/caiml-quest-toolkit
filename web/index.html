@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,13 +19,13 @@
     </div>
     <div class="header-right">
       <div class="badges">
-        <span class="badge ok" data-i18n="badge.offline">● 离线运行</span>
-        <span class="badge ok" data-i18n="badge.det">● 纯确定性计算</span>
-        <span class="badge no" data-i18n="badge.noai">✕ 无 AI</span>
+        <span class="badge ok" data-i18n="badge.offline">● Offline</span>
+        <span class="badge ok" data-i18n="badge.det">● Deterministic</span>
+        <span class="badge no" data-i18n="badge.noai">✕ No AI</span>
       </div>
       <div class="lang-toggle" id="lang-toggle">
-        <button data-lang="zh" class="active">中</button>
-        <button data-lang="en">EN</button>
+        <button data-lang="en" class="active">EN</button>
+        <button data-lang="zh">中</button>
       </div>
     </div>
   </div>
@@ -33,26 +33,27 @@
   <div class="calcbar">
     <span class="calc-icon">ƒ(x)</span>
     <input id="calc-input" type="text" data-i18n-ph="calc.ph"
-      placeholder="全局计算器：3^2*sqrt(2) · combinations(10,3) · det([[4,1],[2,3]]) · normcdf(1.96) · ans*2 …  ⏎ 求值"
+      placeholder="Global calculator: 3^2*sqrt(2) · combinations(10,3) · det([[4,1],[2,3]]) · normcdf(1.96) · ans*2 …  ⏎ eval"
       autocomplete="off" spellcheck="false">
     <span id="calc-result" class="calc-result">= </span>
     <select id="precision" title="decimals">
-      <option value="4" data-i18n="prec.4">4 位小数</option>
-      <option value="6" selected data-i18n="prec.6">6 位小数</option>
-      <option value="8" data-i18n="prec.8">8 位小数</option>
-      <option value="12" data-i18n="prec.12">12 位小数</option>
+      <option value="4" data-i18n="prec.4">4 dp</option>
+      <option value="6" selected data-i18n="prec.6">6 dp</option>
+      <option value="8" data-i18n="prec.8">8 dp</option>
+      <option value="12" data-i18n="prec.12">12 dp</option>
     </select>
   </div>
   <div id="calc-history" class="calc-history"></div>
 </header>
 
 <nav id="tabs">
-  <button data-tab="linalg" class="active"><span class="ti">📐</span><span data-i18n="tab.linalg">线性代数</span></button>
-  <button data-tab="calculus"><span class="ti">∂</span><span data-i18n="tab.calculus">微积分</span></button>
-  <button data-tab="prob"><span class="ti">🎲</span><span data-i18n="tab.prob">概率分布</span></button>
-  <button data-tab="stats"><span class="ti">📊</span><span data-i18n="tab.stats">统计推断</span></button>
-  <button data-tab="prog"><span class="ti">💻</span><span data-i18n="tab.prog">编程</span></button>
-  <button data-tab="exam"><span class="ti">📖</span><span data-i18n="tab.exam">考试信息</span></button>
+  <button data-tab="linalg" class="active"><span class="ti">📐</span><span data-i18n="tab.linalg">Linear Algebra</span></button>
+  <button data-tab="calculus"><span class="ti">∂</span><span data-i18n="tab.calculus">Calculus</span></button>
+  <button data-tab="prob"><span class="ti">🎲</span><span data-i18n="tab.prob">Probability</span></button>
+  <button data-tab="stats"><span class="ti">📊</span><span data-i18n="tab.stats">Statistics</span></button>
+  <button data-tab="ml"><span class="ti">🧠</span><span data-i18n="tab.ml">Stanford ML Math</span></button>
+  <button data-tab="prog"><span class="ti">💻</span><span data-i18n="tab.prog">Programming</span></button>
+  <button data-tab="exam"><span class="ti">📖</span><span data-i18n="tab.exam">Exam Info</span></button>
 </nav>
 
 <main>
@@ -60,12 +61,13 @@
   <section id="tab-calculus" class="tab"></section>
   <section id="tab-prob" class="tab"></section>
   <section id="tab-stats" class="tab"></section>
+  <section id="tab-ml" class="tab"></section>
   <section id="tab-prog" class="tab"></section>
   <section id="tab-exam" class="tab static-content"></section>
 </main>
 
 <footer>
-  <span data-i18n="footer">本工具全部在本地运行、无网络请求、无 AI 成分 — 属于官方允许的 "statistics program on a computer"。祝考试顺利 🎓</span>
+  <span data-i18n="footer">Runs entirely locally · no network · no AI — an allowed "statistics program on a computer". Good luck 🎓</span>
 </footer>
 
 <script src="vendor/math.min.js"></script>
@@ -75,6 +77,7 @@
 <script src="js/core/calculus.js"></script>
 <script src="js/core/sym.js"></script>
 <script src="js/core/prog.js"></script>
+<script src="js/core/ml.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/app.js"></script>
 </body>
